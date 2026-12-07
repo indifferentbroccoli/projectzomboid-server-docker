@@ -38,6 +38,7 @@ fix_mod_case
 
 # shellcheck disable=SC2317
 term_handler() {
+    stopping=true
     if ! shutdown_server; then
         # Does not save
         kill -SIGTERM "$(pidof ProjectZomboid64)"
@@ -62,3 +63,11 @@ fi
 # Process ID of su
 killpid="$!"
 wait "$killpid"
+exit_code=$?
+
+if [ "$stopping" != true ]; then
+    LogError "Server exited unexpectedly or /quit was called."
+    exit 1
+fi
+
+exit "$exit_code"
