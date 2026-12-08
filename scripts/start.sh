@@ -29,6 +29,8 @@ args=(
     -cachedir="$CONFIG_DIR"
     -adminusername "$ADMIN_USERNAME"
     -adminpassword "$ADMIN_PASSWORD"
+    -port "$DEFAULT_PORT"
+    -udpport "$UDP_PORT"
     -servername "$SERVER_NAME"
 )
 
