@@ -25,10 +25,17 @@ fi
 cd /project-zomboid || exit
 
 LogAction "Starting server"
-./start-server.sh \
-    -cachedir="$CONFIG_DIR" \
-    -adminusername "$ADMIN_USERNAME" \
-    -adminpassword "$ADMIN_PASSWORD" \
-    -port "$DEFAULT_PORT" \
-    -servername "$SERVER_NAME" \
-    -steamvac "$STEAM_VAC" "$USE_STEAM"
+args=(
+    -cachedir="$CONFIG_DIR"
+    -adminusername "$ADMIN_USERNAME"
+    -adminpassword "$ADMIN_PASSWORD"
+    -port "$DEFAULT_PORT"
+    -udpport "$UDP_PORT"
+    -servername "$SERVER_NAME"
+)
+
+if [[ ! "${USE_STEAM,,}" == "true" ]]; then
+    args+=(-nosteam)
+fi
+
+./start-server.sh "${args[@]}"
