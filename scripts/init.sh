@@ -1,6 +1,7 @@
 #!/bin/bash
 # shellcheck source=scripts/functions.sh
 source "/home/steam/server/functions.sh"
+source "/home/steam/server/restart.sh"
 
 LogAction "Set file permissions"
 
@@ -32,8 +33,12 @@ configure_memory
 # Append extra VM args if specified
 configure_vm_args
 
+# Create lowercase symlinks for mods if enabled
+fix_mod_case
+
 # shellcheck disable=SC2317
 term_handler() {
+    stopping=true
     if ! shutdown_server; then
         # Does not save
         kill -SIGTERM "$(pidof ProjectZomboid64)"
@@ -46,9 +51,23 @@ trap 'term_handler' SIGTERM
 # Check config for warnings
 check_admin_password
 
+if [ "${AUTO_MOD_UPDATE:-false}" = "true" ] || [ -n "$HTTP_URL" ]; then
+    LogInfo "Starting mod update loop"
+    mod_update_loop &
+    updatelooppid="$!"
+fi
+
 # Start the server
 ./start.sh &
 
 # Process ID of su
 killpid="$!"
 wait "$killpid"
+exit_code=$?
+
+if [ "$stopping" != true ]; then
+    LogError "Server exited unexpectedly or /quit was called."
+    exit 1
+fi
+
+exit "$exit_code"

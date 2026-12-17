@@ -1,43 +1,10 @@
 #!/bin/bash
 
-#================
-# Log Definitions
-#================
-export LINE='\n'                        # Line Break
-export RESET='\033[0m'                  # Text Reset
-export WhiteText='\033[0;37m'           # White
-
-# Bold
-export RedBoldText='\033[1;31m'         # Red
-export GreenBoldText='\033[1;32m'       # Green
-export YellowBoldText='\033[1;33m'      # Yellow
-export CyanBoldText='\033[1;36m'        # Cyan
-#================
-# End Log Definitions
-#================
-
-LogInfo() {
-  Log "$1" "$WhiteText"
-}
-LogWarn() {
-  Log "$1" "$YellowBoldText"
-}
-LogError() {
-  Log "$1" "$RedBoldText"
-}
-LogSuccess() {
-  Log "$1" "$GreenBoldText"
-}
-LogAction() {
-  Log "$1" "$CyanBoldText" "====" "===="
-}
-Log() {
-  local message="$1"
-  local color="$2"
-  local prefix="$3"
-  local suffix="$4"
-  printf "$color%s$RESET$LINE" "$prefix$message$suffix"
-}
+LogInfo()    { printf '%s\n' "$1"; }
+LogWarn()    { printf '\033[1;33m%s\033[0m\n' "$1"; }
+LogError()   { printf '\033[1;31m%s\033[0m\n' "$1"; }
+LogSuccess() { printf '\033[1;32m%s\033[0m\n' "$1"; }
+LogAction()  { printf '\033[1;36m==== %s ====\033[0m\n' "$1"; }
 
 install() {
   LogAction "Starting server install"
@@ -67,6 +34,63 @@ install() {
 rcon-call() {
   local args="$1"
   rcon-cli -c /home/steam/server/rcon.yml "$args"
+}
+
+rcon-server-msg() {
+    local message="$1"
+    LogInfo "Sending rcon message: $message"
+    rcon-call "servermsg \"$message\""
+}
+
+remote-web-call() {
+    local url="$1"
+    local data="$2"
+    local method="${3:-POST}"
+    local retry="${4:-false}"
+    local web_auth="$5"
+
+    if [ -z "$url" ]; then
+        LogError "URL is required for remote web call"
+        return 1
+    fi
+
+    if [ "$method" != "POST" ] && [ "$method" != "GET" ]; then
+        LogError "Invalid HTTP method: $method. Only POST and GET are supported."
+        return 1
+    fi
+
+    local -a cmd=(curl -sSf --max-time 60)
+
+    if [ "$retry" = "true" ]; then
+        cmd+=(--retry 10 --retry-delay 15 --retry-connrefused)
+    fi
+
+    if [ -n "$web_auth" ]; then
+        cmd+=(-u "$web_auth")
+    fi
+
+    if [ "$method" = "POST" ]; then
+        cmd+=(-X POST -H "Content-Type: application/json" -d "$data")
+    fi
+
+    cmd+=("$url")
+
+    "${cmd[@]}"
+}
+
+send_discord_message(){
+    local message="$1"
+    
+    if [[ $DISCORD_ENABLED == "true" && -n $DISCORD_WEBHOOK ]]; then
+        LogInfo "Sending discord message: $message"
+        remote-web-call "$DISCORD_WEBHOOK" "{\"content\": \"$message\"}" POST > /dev/null 2>&1 &
+    fi
+}
+
+send_http_event() {
+    local body
+    body=$(jq -nc --arg username "$HTTP_USERNAME" --arg event "$1" '{username: $username, event: $event}')
+    remote-web-call "$HTTP_URL" "$body" POST true "$HTTP_AUTH"
 }
 
 # Saves the server
@@ -167,5 +191,33 @@ configure_memory() {
         jq ".vmArgs |= map(select(startswith(\"-Xms\") | not))" "$json_file" > "$json_file.tmp" && mv "$json_file.tmp" "$json_file"
         LogSuccess "Xmx: ${memory_xmx_gb}GB"
     fi
+    return 0
+}
+
+fix_mod_case() {
+    if [ "${FIX_MOD_CASE:-false}" != "true" ]; then
+        return 0
+    fi
+
+    LogAction "Fixing mod file case"
+
+    local mods_dir
+    for mods_dir in "$CONFIG_DIR/mods" "/project-zomboid/steamapps/workshop/content/108600"; do
+        if [ ! -d "$mods_dir" ]; then
+            continue
+        fi
+
+        LogInfo "Processing $mods_dir"
+        local file base target linked=0
+        while IFS= read -r -d '' file; do
+            base="${file##*/}"
+            target="${file%/*}/${base,,}"
+
+            if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+                ln -s "$base" "$target" && linked=$((linked + 1))
+            fi
+        done < <(find "$mods_dir" -mindepth 1 -name '*[A-Z]*' -print0)
+        LogInfo "Created $linked lowercase symlinks in $mods_dir"
+    done
     return 0
 }

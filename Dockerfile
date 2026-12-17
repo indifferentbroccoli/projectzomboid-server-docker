@@ -70,12 +70,12 @@ ENV HOME=/home/steam \
     RCON_PORT=27015 \
     MAX_PLAYERS=32 \
     SERVER_NAME=pzserver \
-    STEAM_VAC=true \
     USE_STEAM=true \
     SERVER_BRANCH="" \
     MEMORY_XMX_GB=8 \
     MEMORY_XMS_GB="" \
-    VM_ARGS=""
+    VM_ARGS="" \
+    FIX_MOD_CASE=false
 
 COPY ./scripts /home/steam/server/
 
