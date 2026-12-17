@@ -5,16 +5,12 @@ source "/home/steam/server/restart.sh"
 
 LogAction "Set file permissions"
 
-# if the user has not defined a PUID and PGID, throw an error and exit
-if [ -z "${PUID}" ] || [ -z "${PGID}" ]; then
-    LogError "PUID and PGID not set. Please set these in the environment variables."
-    exit 1
-else
-    usermod -o -u "${PUID}" steam
-    groupmod -o -g "${PGID}" steam
+#checking top level folders and all internal folders to catch any issues on upgrade. 
+if [ -n "$(find /project-zomboid /project-zomboid-config ! -writable -print -quit 2>/dev/null)" ]; then
+  LogError "Folders ./server-files ./server-data are not writable by user $(id -u):$(id -g)"
+  LogError "Give the folder you mounted to that user, e.g. sudo chown -R $(id -u):$(id -g) ./server-files ./server-data"
+  exit 1
 fi
-
-chown -R steam:steam /project-zomboid /project-zomboid-config /home/steam/
 
 cat /branding
 
