@@ -50,9 +50,7 @@ RUN curl -sL \
     chmod +x /depotdownloader/DepotDownloader && \
     rm /tmp/dd.zip
 
-RUN useradd -m -s /bin/bash steam
-
-RUN chmod 777 /home/steam/
+RUN useradd -m -u 1000 -s /bin/bash steam
 
 COPY --from=rcon-cli_builder /build/gorcon /usr/bin/rcon-cli
 
@@ -77,14 +75,14 @@ ENV HOME=/home/steam \
     VM_ARGS="" \
     FIX_MOD_CASE=false
 
-COPY ./scripts /home/steam/server/
-
-RUN chmod 777 /home/steam/server/
+COPY --chown=steam:steam --chmod=777 ./scripts/*.sh /home/steam/server/
 
 COPY branding /branding
 
 RUN mkdir -p /project-zomboid /project-zomboid-config && \
-    chmod +x /home/steam/server/*.sh
+    chmod 777 /home/steam /project-zomboid /project-zomboid-config
+
+USER steam
 
 WORKDIR /home/steam/server
 
