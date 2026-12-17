@@ -31,12 +31,10 @@ Eat lag for breakfast
 
 Copy the .env.example file to a new file called .env file and make adjustments.
 Then make sure the mounted volumes are read/write accessible to the user that will run the server.
-If the user is named `pz` on the host, the following will setup the storage in the current folder:
 
-```bash
-mkdir ./server-files ./server-data
-sudo chown pz:pz ./server-files/ ./server-data/
-```
+> [!IMPORTANT]
+> The server runs as user and group 1000, not root. The folders you mount must be owned by that user, for example `sudo chown -R 1000:1000 ./server-files ./server-data`.
+> To use a different id, set `user: "1001:1001"` in docker compose or `--user 1001:1001` with docker run, and give your folders to that id instead.
 
 Then use either `docker compose` or `docker run`
 
@@ -52,7 +50,6 @@ Starting the server with Docker Compose (adjust user and group id as necessary):
 services:
   projectzomboid:
     image: indifferentbroccoli/projectzomboid-server-docker
-    user: 1000:1000
     restart: unless-stopped
     container_name: projectzomboid
     stop_grace_period: 30s
@@ -79,7 +76,6 @@ Starting the server with `docker run` directly (adjust user group id as necessar
 
 ```bash
 docker run -d \
-    --user 1000:1000 \
     --restart unless-stopped \
     --name projectzomboid \
     --stop-timeout 30 \
@@ -98,8 +94,6 @@ The following environment variables control server behaviour:
 
 | Variable                                          | Default                                                                                       | Info                                                                                                                                                |
 |---------------------------------------------------|-----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| PUID                                              | 1000                                                                                          | User ID the server runs as. Required.                                                                                                               |
-| PGID                                              | 1000                                                                                          | Group ID the server runs as. Required.                                                                                                              |
 | ADMIN_USERNAME                                    | admin                                                                                         | Admin username                                                                                                                                      |
 | ADMIN_PASSWORD                                    | CHANGEME                                                                                      | Admin password. Please change this before starting the server.                                                                                      |
 | RCON_PASSWORD                                     |                                                                                               | RCON password                                                                                                                                       |
