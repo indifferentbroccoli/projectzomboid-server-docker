@@ -5,16 +5,12 @@ source "/home/steam/server/restart.sh"
 
 LogAction "Set file permissions"
 
-# check if the user is either unprivileged or allowed to run as root.
-if [ $(id -u) -eq 0 ] && [ ! "${RUN_AS_ROOT,,}" = "true" ]; then
-    LogError "Running as root is not allowed; configure user/group before running the container"
-    exit 1
+#checking top level folders and all internal folders to catch any issues on upgrade. 
+if [ -n "$(find /project-zomboid /project-zomboid-config ! -writable -print -quit 2>/dev/null)" ]; then
+  LogError "Folders ./server-files ./server-data are not writable by user $(id -u):$(id -g)"
+  LogError "Give the folder you mounted to that user, e.g. sudo chown -R $(id -u):$(id -g) ./server-files ./server-data"
+  exit 1
 fi
-if [ "${RUN_AS_ROOT,,}" = "true" ]; then
-    LogWarn "Running as root, please consider configuring a unprivileged user/group before running the container"
-fi
-
-#chown -R steam:steam /project-zomboid /project-zomboid-config /home/steam/
 
 cat /branding
 
